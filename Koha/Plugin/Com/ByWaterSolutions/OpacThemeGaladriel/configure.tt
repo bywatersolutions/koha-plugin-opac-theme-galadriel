@@ -1,3 +1,5 @@
+[% USE Koha %]
+[% USE raw %]
 <!DOCTYPE html>
 [% WRAPPER "wrapper-staff-tool-plugin.inc" method="configure" plugin_title="Koha: Galadriel OPAC Theme Plugin: Configuration" %]
 <body>
@@ -495,12 +497,12 @@
 
         <input type="hidden" name="save" value="1" />
 
-        <button class="btn btn-default" style="margin-bottom:3em;" type="submit" value="Save">Save & Exit</button>
-        <button class="btn btn-default" style="margin-bottom:3em;" type="button" id="save_continue">Save & continue</button>
+        <button class="btn btn-default mb-5" type="submit" value="Save">Save & Exit</button>
+        <button class="btn btn-default mb-5" type="button" id="save_continue">Save & continue</button>
     </form>
 </div>
 
-<script>
+<script nonce="[% Koha.CSPNonce | $raw %]">
 document.addEventListener("DOMContentLoaded", function () {
     const saveContinue = document.getElementById("save_continue");
     const configureForm = document.getElementById("configureForm");
