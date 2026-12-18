@@ -103,14 +103,30 @@ sub configure {
 sub opac_js {
         my ( $self ) = @_;
         my $js = $self->retrieve_data('galadriel_js');
-        return "<script>".$js."</script>" if $js;
+        return "<script" . _csp_nonce_attribute() . ">" . $js . "</script>" if $js;
 }
 
 sub opac_head {
         my ( $self ) = @_;
         my $css = $self->retrieve_data('galadriel_css') // "";
-        return "<style>".$css."</style>" if $css;
+        return "<style" . _csp_nonce_attribute() . ">" . $css . "</style>" if $css;
 }
+
+# When Koha sends a Content-Security-Policy header, the browser only runs
+# inline <script> and <style> elements that carry the per-request nonce.
+# Koha puts opac_js/opac_head output on the page as-is, so the plugin has to
+# add the nonce itself. Returns ' nonce="..."', or '' when CSP is off or this
+# Koha version has no CSP support.
+sub _csp_nonce_attribute {
+    my $nonce = eval {
+        require Koha::ContentSecurityPolicy;
+        my $csp = Koha::ContentSecurityPolicy->new;
+        $csp->is_enabled ? $csp->get_nonce : undef;
+    };
+    return q{} unless defined $nonce && $nonce =~ m{^[A-Za-z0-9_\-+/=]+$};
+    return qq{ nonce="$nonce"};
+}
+
 ## This is the 'install' method. Any database tables or other setup that should
 ## be done when the plugin if first installed should be executed in this method.
 ## The installation method should always return true if the installation succeeded
