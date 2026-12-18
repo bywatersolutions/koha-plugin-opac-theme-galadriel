@@ -7,7 +7,8 @@
 <div id="doc3">
     <h3>Koha: Galadriel OPAC Theme Plugin: Configuration</h3>
 
-    <form id="configureForm" method="get">
+    <form id="configureForm" method="post" action="/cgi-bin/koha/plugins/run.pl">
+        [% INCLUDE 'csrf-token.inc' %]
         <!-- Always pass these two parameters so the plugin system knows what to execute! -->
         <input type="hidden" name="class" value="[% CLASS %]"/>
         <input type="hidden" name="method" value="[% METHOD %]"/>
@@ -495,7 +496,7 @@
             </div>
         </div>
 
-        <input type="hidden" name="save" value="1" />
+        <input type="hidden" name="op" value="cud-save" />
 
         <button class="btn btn-default mb-5" type="submit" value="Save">Save & Exit</button>
         <button class="btn btn-default mb-5" type="button" id="save_continue">Save & continue</button>
@@ -512,10 +513,9 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     saveContinue.addEventListener("click", function () {
-        const params = new URLSearchParams(new FormData(configureForm));
-
-        fetch(window.location.pathname + "?" + params.toString(), {
-            method: "GET"
+        fetch(configureForm.action, {
+            method: "POST",
+            body: new URLSearchParams(new FormData(configureForm)),
         })
         .then(function (response) {
             if (!response.ok) {

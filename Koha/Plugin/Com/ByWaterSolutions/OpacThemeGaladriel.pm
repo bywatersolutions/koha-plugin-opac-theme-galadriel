@@ -83,7 +83,9 @@ sub configure {
 
     my $dbh = C4::Context->dbh;
 
-    unless ( $cgi->param('save') ) {
+    my $op = $cgi->param('op') // q{};
+
+    unless ( $op eq 'cud-save' ) {
         my $template = $self->get_template( { file => 'configure.tt' } );
 
         my $query = q{SELECT * FROM plugin_data WHERE plugin_class = 'Koha::Plugin::Com::ByWaterSolutions::OpacThemeGaladriel'};
@@ -107,7 +109,7 @@ sub configure {
     }
     else {
         my $data = { $cgi->Vars };
-        delete $data->{ $_ } for qw( method save class );
+        delete $data->{ $_ } for qw( method save class csrf_token );
 
         $data = _sanitize($data);
 
