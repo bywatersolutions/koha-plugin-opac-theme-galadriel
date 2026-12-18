@@ -33,14 +33,34 @@ our $VERSION = "v1.2.5";
 
 our $metadata = {
     name            => 'Galadriel OPAC Theme plugin',
-    author          => 'Lucas Gass, ByWater Solutions',
+    author          => 'ByWater Solutions',
     description     => 'Install the Galadriel OPAC theme',
     date_authored   => '2018-01-29',
-    date_updated    => '2026-08-10',
-    minimum_version => '25.05',
+    date_updated    => '2026-12-13',
+    minimum_version => '26.05',
     maximum_version => undef,
     version         => $VERSION,
 };
+
+# validate CSS, we should only allow CSS that is configurablae with the plugins 
+my @CSS_RULES = (
+    # check that hexcodes are actually hexcodes, must be 6 digit. Native color picker  
+    [ qr/_color$/ => qr/^#[0-9a-fA-F]{6}$/ ],
+
+    # the following options should only make numbers 
+    [ qr/^(?:header_height|header_width|moresearches_font_size|cover_height|cover_width|border_padding|online_resource_font_size)$/
+        => qr/^\d{1,4}$/ ],
+
+    #logo URL must begin with http or https 
+    [ qr/^(?:header_url|cover_url)$/ => qr{^(?:https?://|/)[^\s"'()<>\\]*$} ],
+);
+
+# koha logos, we only allow the following 3
+my %KOHA_LOGOS = map { $_ => 1 } qw(
+    /opac-tmpl/bootstrap/images/koha-logo-navbar-black.png
+    /opac-tmpl/bootstrap/images/koha-green-logo.png
+    /opac-tmpl/bootstrap/images/koha-logo-navbar.png
+);
 
 sub new {
     my ( $class, $args ) = @_;
@@ -88,6 +108,8 @@ sub configure {
     else {
         my $data = { $cgi->Vars };
         delete $data->{ $_ } for qw( method save class );
+
+        $data = _sanitize($data);
 
         $dbh->do(q{DELETE FROM plugin_data WHERE plugin_key LIKE "enable%" AND plugin_class = 'Koha::Plugin::Com::ByWaterSolutions::OpacThemeGaladriel'});
         $self->store_data($data);
@@ -203,6 +225,9 @@ sub update_galadriel_js {
 sub update_galadriel_css {
     my ($self, $data) = @_;
 
+    # Sanatize CSS
+    $data = _sanitize($data);
+
     my $template = $self->get_template( { file => 'galadrielcss.tt' } );
     $template->param(%$data);
 
@@ -211,6 +236,38 @@ sub update_galadriel_css {
     $galadriel_css = minify( input => $galadriel_css );
     $self->store_data({ galadriel_css => $galadriel_css });
 
+}
+
+# subroutine for sanatazing Galadriels various inputs
+# check each time we have. If an input is invalid it is left empty 
+sub _sanitize {
+    my ($data) = @_;
+    my %clean = %$data;
+
+    for my $key ( keys %clean ) {
+        next if $key =~ /^enable_/;    # the checkboxes themselves
+        my $value = $clean{$key} // '';
+        $value =~ s/^\s+|\s+$//g;
+        $value =~ s/\s*px$//i if $key =~ $CSS_RULES[1][0];
+        next if $value eq '';
+
+        my $valid;
+        if ( $key eq 'koha_logo_color' ) {
+            $valid = $KOHA_LOGOS{$value};
+        } else {
+            my ($rule) = grep { $key =~ $_->[0] } @CSS_RULES;
+            next unless $rule;    # not used in the CSS
+            $valid = $value =~ $rule->[1];
+        }
+
+        if ($valid) {
+            $clean{$key} = $value;
+        } else {
+            $clean{$key} = '';
+            delete $clean{"enable_$key"};
+        }
+    }
+    return \%clean;
 }
 
 1;
